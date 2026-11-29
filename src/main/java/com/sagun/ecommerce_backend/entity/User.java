@@ -22,6 +22,9 @@ public class User extends BaseEntity {
     @Column(name = "phone_number",nullable = false)
     private String phoneNumber;
 
+    @Column(name = "email",nullable = false)
+    private String email;
+
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name="user_roles",joinColumns = @JoinColumn(name="user_id"))
     @Enumerated(EnumType.STRING)

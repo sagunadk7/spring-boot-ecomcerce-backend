@@ -7,6 +7,7 @@ import com.sagun.ecommerce_backend.dto.VerifyOtpRequestDto;
 import com.sagun.ecommerce_backend.dto.VerifyOtpResponseDTO;
 import com.sagun.ecommerce_backend.entity.LoginCode;
 import com.sagun.ecommerce_backend.entity.User;
+import com.sagun.ecommerce_backend.enums.OtpType;
 import com.sagun.ecommerce_backend.repository.LoginCodeRepository;
 import com.sagun.ecommerce_backend.repository.UserRepository;
 import com.sagun.ecommerce_backend.utils.JWTUtils;
@@ -29,7 +30,7 @@ public class AuthService {
     private final JWTUtils jwtUtils;
 
     @Transactional
-    public LoginCodeResponseDTO getCode(String phoneNumber){
+    public LoginCodeResponseDTO getLoginOTP(String phoneNumber){
         if(phoneNumber == null || !phoneNumber.matches("\\d{10}")){
             throw new IllegalArgumentException("Phone number must be exactly 10 digits");
         }
@@ -62,6 +63,7 @@ public class AuthService {
         String code = LoginCodeGenerator.generate();
         LocalDateTime expiresAt = now.plusMinutes(5);
         loginCode.setCode(code);
+        loginCode.setOtpType(OtpType.LOGIN);
         loginCode.setExpiresAt(expiresAt);
         user.setLoginCode(loginCode);
 

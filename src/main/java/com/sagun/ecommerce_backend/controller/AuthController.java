@@ -6,11 +6,7 @@ import com.sagun.ecommerce_backend.dto.VerifyOtpResponseDTO;
 import com.sagun.ecommerce_backend.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
 @RestController
@@ -21,12 +17,14 @@ public class AuthController {
 
     @PostMapping("/get-code")
     public LoginCodeResponseDTO getCode(@Valid @RequestBody String phoneNumber){
-        return service.getCode(phoneNumber);
+        return service.getLoginOTP(phoneNumber);
     }
 
     @PostMapping("/verify-otp")
     public VerifyOtpResponseDTO verifyOtp(@Valid @RequestBody VerifyOtpRequestDto requestDto){
         return service.verifyToken(requestDto);
     }
+
+
 
 }

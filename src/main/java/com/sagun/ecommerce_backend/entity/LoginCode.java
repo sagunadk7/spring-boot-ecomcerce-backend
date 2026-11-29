@@ -1,9 +1,7 @@
 package com.sagun.ecommerce_backend.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
+import com.sagun.ecommerce_backend.enums.OtpType;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,6 +19,10 @@ public class LoginCode  extends BaseEntity{
 
     private String code;
     private LocalDateTime expiresAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false,length = 20)
+    private OtpType otpType;
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="user_id",referencedColumnName = "id",unique = true)
