@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 @Entity
 public class LoginCode  extends BaseEntity{
 
+    @Column(length = 6)
     private String code;
     private LocalDateTime expiresAt;
 

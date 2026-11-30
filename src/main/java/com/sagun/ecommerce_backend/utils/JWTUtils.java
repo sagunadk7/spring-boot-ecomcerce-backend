@@ -18,12 +18,12 @@ public class JWTUtils {
     private final SecretKey key = Keys.hmacShaKeyFor(SECRET_KEY.getBytes(StandardCharsets.UTF_8));
 
 
-        public String generateToken(String username){
+        public String generateToken(String phoneNumber){
             return Jwts.builder()
+                    .subject(phoneNumber)
                     .issuedAt(new Date(System.currentTimeMillis()))
                     .expiration(new Date(System.currentTimeMillis()+EXPIRATION_TIME))
                     .signWith(key)
-                    .subject(username)
                     .compact();
         }
 
@@ -43,8 +43,8 @@ public class JWTUtils {
             return extractClaims(token).getExpiration().before(new Date());
         }
 
-        public boolean isValidToken(String token, UserPrincipal principal,String username){
-            return principal.getUsername().equals(username) && !isTokenExpired(token);
+        public boolean isValidToken(String token, UserPrincipal principal,String phoneNumber){
+            return principal.getPhoneNumber().equals(phoneNumber) && !isTokenExpired(token);
         }
 
 }

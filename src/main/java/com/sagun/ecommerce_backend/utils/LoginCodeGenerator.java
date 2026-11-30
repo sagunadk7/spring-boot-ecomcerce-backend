@@ -8,7 +8,7 @@ public class LoginCodeGenerator {
 
     public static String generate(){
         int code = random.nextInt(99999);
-        return String.valueOf(code);
+        return String.format("%06d",code);
     }
 
 }

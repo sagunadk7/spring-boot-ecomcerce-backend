@@ -34,16 +34,17 @@ public class JWTFilter extends OncePerRequestFilter {
         }
         try {
             String token = authHeader.substring(7);
-            String username = jwtUtils.extractUsername(token);
-            if( username != null && SecurityContextHolder.getContext().getAuthentication() == null){
-                UserPrincipal userPrincipal = userDetailsService.loadUserByUsername(username);
-                if(jwtUtils.isValidToken(token,userPrincipal,username)){
+            String phoneNumber = jwtUtils.extractUsername(token);
+            if( phoneNumber != null && SecurityContextHolder.getContext().getAuthentication() == null){
+                UserPrincipal userPrincipal = userDetailsService.loadUserByUsername(phoneNumber);
+                if(jwtUtils.isValidToken(token,userPrincipal,phoneNumber)){
                     UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(userPrincipal, null, userPrincipal.getAuthorities());
                     authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authenticationToken);
                 }
             }
         } catch (Exception exception){
+            System.out.println("Exception------>" + exception.getMessage());
             response.setStatus(HttpStatus.UNAUTHORIZED.value());
             response.setContentType("application/json");
             response.getWriter().write("{\"success\":false,\"message\":\"invalid or expired token.\"}");

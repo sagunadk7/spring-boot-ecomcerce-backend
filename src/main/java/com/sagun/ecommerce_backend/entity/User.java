@@ -34,4 +34,7 @@ public class User extends BaseEntity {
     @OneToOne(mappedBy = "user",cascade = CascadeType.ALL,orphanRemoval = true)
     private LoginCode loginCode;
 
+    @Column(nullable = false)
+    private  boolean isEnabled = true;
+
 }
