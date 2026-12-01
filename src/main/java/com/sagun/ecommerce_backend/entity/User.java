@@ -34,7 +34,20 @@ public class User extends BaseEntity {
     @OneToOne(mappedBy = "user",cascade = CascadeType.ALL,orphanRemoval = true)
     private LoginCode loginCode;
 
+    @OneToMany(mappedBy = "user",cascade = CascadeType.ALL,orphanRemoval = true)
+    private List<Product> products = new ArrayList<>();
+
     @Column(nullable = false)
     private  boolean isEnabled = true;
+
+    public void addProduct(Product product){
+        products.add(product);
+        product.setUser(this);
+    }
+
+    public void removeProduct(Product product){
+        products.remove(product);
+        product.setUser(null);
+    }
 
 }

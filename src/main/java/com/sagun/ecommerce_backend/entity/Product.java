@@ -1,0 +1,43 @@
+package com.sagun.ecommerce_backend.entity;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.Null;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
+@Entity
+@Table(
+        name = "products"
+)
+public class Product extends BaseEntity {
+
+    @Column(nullable = false,length = 100)
+    private String name;
+
+    @Column(nullable = false)
+    private Long price;
+
+    @Column(nullable = false,precision = 10, scale = 2)
+    private BigDecimal currency;
+
+    @Column(nullable = false)
+    private Integer stockQuantity;
+
+    @Column(length = 500)
+    private String description;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id",nullable = false)
+    @JsonIgnore
+    private User user;
+
+}
