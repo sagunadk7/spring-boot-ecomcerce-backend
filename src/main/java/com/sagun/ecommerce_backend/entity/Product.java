@@ -23,11 +23,11 @@ public class Product extends BaseEntity {
     @Column(nullable = false,length = 100)
     private String name;
 
-    @Column(nullable = false)
-    private Long price;
-
     @Column(nullable = false,precision = 10, scale = 2)
-    private BigDecimal currency;
+    private BigDecimal price;
+
+    @Column(nullable = false, length = 3)
+    private String currency;
 
     @Column(nullable = false)
     private Integer stockQuantity;
