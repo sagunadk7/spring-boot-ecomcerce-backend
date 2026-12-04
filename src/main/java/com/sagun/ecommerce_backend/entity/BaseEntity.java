@@ -6,7 +6,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.Hibernate;
 import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.annotation.Version;
+import jakarta.persistence.Version;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 

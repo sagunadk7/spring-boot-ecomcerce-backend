@@ -4,13 +4,21 @@ import com.sagun.ecommerce_backend.customExceptions.ProductDoesNotExist;
 import com.sagun.ecommerce_backend.customExceptions.UserNotFoundException;
 import com.sagun.ecommerce_backend.dto.AddProductRequestDTO;
 import com.sagun.ecommerce_backend.dto.ProductResponseDTO;
+import com.sagun.ecommerce_backend.dto.UpdateProductRequestDTO;
 import com.sagun.ecommerce_backend.entity.Product;
 import com.sagun.ecommerce_backend.entity.User;
 import com.sagun.ecommerce_backend.principal.UserPrincipal;
 import com.sagun.ecommerce_backend.repository.ProductRepository;
 import com.sagun.ecommerce_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.apache.coyote.BadRequestException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.math.BigDecimal;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -20,7 +28,7 @@ public class ProductService {
     private final UserRepository userRepository;
 
     public ProductResponseDTO addProduct(UserPrincipal principal, AddProductRequestDTO request){
-        User user = userRepository.findByPhoneNumber(principal.getPhoneNumber()).orElseThrow(() -> new UserNotFoundException("User does not exists"));
+        User user = userRepository.findById(principal.getUserId()).orElseThrow(() -> new UserNotFoundException("User does not exists"));
         Product product = new Product();
         product.setName(request.productName());
         product.setDescription(request.description()!=null?request.description():"Product details unavailable");
@@ -35,6 +43,42 @@ public class ProductService {
     public ProductResponseDTO getProductById(Long productId){
         Product product = productRepository.findById(productId).orElseThrow(() -> new ProductDoesNotExist("Product does not exists"));
         return ProductResponseDTO.from(product);
+    }
+
+    public ProductResponseDTO updateProductById(Long productId, UpdateProductRequestDTO request, UserPrincipal principal){
+        Long userId = principal.getUserId();
+        Product product = productRepository.findById(productId).orElseThrow(() -> new ProductDoesNotExist("Product does not exists"));
+        Long productOwner = product.getUser().getId();
+        if(!productOwner.equals(userId)){
+            throw new AccessDeniedException("Something went wrong");
+        }
+        if(StringUtils.hasText(request.productName()) && !Objects.equals(product.getName(), request.productName())){
+            product.setName(request.productName());
+        }
+        if(StringUtils.hasText(request.description()) && !Objects.equals(product.getDescription(), request.description())){
+            product.setDescription(request.description());
+        }
+        if(request.price() != null && request.price().compareTo(BigDecimal.ZERO) > 0 && !Objects.equals(product.getPrice(), request.price())){
+            product.setPrice(request.price());
+        }
+        if(StringUtils.hasText(request.currency()) && !Objects.equals(product.getCurrency(), request.currency())){
+            product.setCurrency(request.currency());
+        }
+        if(!Objects.equals(product.getStockQuantity(), request.stockQuantity())){
+            product.setStockQuantity(request.stockQuantity());
+        }
+        Product save = productRepository.save(product);
+        return ProductResponseDTO.from(save);
+    }
+
+    public void deleteById(UserPrincipal principal, Long productId){
+        Long userId = principal.getUserId();
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductDoesNotExist("Product does not exists"));
+        if(!Objects.equals(userId, product.getUser().getId())){
+            throw new AccessDeniedException("You do not have permission to delete this product");
+        }
+        productRepository.delete(product);
     }
 
 }

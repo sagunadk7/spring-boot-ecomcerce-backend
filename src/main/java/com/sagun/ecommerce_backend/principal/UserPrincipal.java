@@ -13,12 +13,14 @@ import java.util.List;
 @Getter
 public class UserPrincipal implements UserDetails {
 
+    private final Long userId;
     private final String username;
     private final String phoneNumber;
     private final List<SimpleGrantedAuthority> roles;
 
 
-    private UserPrincipal (String username, String phoneNumber,List<SimpleGrantedAuthority> roles){
+    private UserPrincipal (Long userId, String username, String phoneNumber,List<SimpleGrantedAuthority> roles){
+        this.userId = userId;
         this.phoneNumber = phoneNumber;
         this.username = username;
         this.roles = roles;
@@ -26,7 +28,7 @@ public class UserPrincipal implements UserDetails {
 
     public static UserPrincipal from(User user){
         List<SimpleGrantedAuthority> authorities = user.getRoles().stream().map(role -> new SimpleGrantedAuthority("ROLE_" + role.name())).toList();
-        return new UserPrincipal(user.getUsername(),user.getPhoneNumber(),authorities);
+        return new UserPrincipal(user.getId(),user.getUsername(),user.getPhoneNumber(),authorities);
     }
 
     @Override
