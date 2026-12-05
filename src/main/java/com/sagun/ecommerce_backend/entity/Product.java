@@ -1,6 +1,7 @@
 package com.sagun.ecommerce_backend.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.sagun.ecommerce_backend.enums.ProductCategory;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Null;
 import lombok.AllArgsConstructor;
@@ -9,6 +10,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.Set;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -39,5 +42,14 @@ public class Product extends BaseEntity {
     @JoinColumn(name = "user_id",nullable = false)
     @JsonIgnore
     private User user;
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+            name = "product_categories",
+            joinColumns = @JoinColumn(name = "product_id")
+    )
+    @Enumerated(EnumType.STRING)
+    @Column(name = "category",nullable = false)
+    private Set<ProductCategory> categories = new HashSet<>();
 
 }

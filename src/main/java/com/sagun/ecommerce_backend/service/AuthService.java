@@ -1,6 +1,7 @@
 package com.sagun.ecommerce_backend.service;
 
 
+import com.sagun.ecommerce_backend.customExceptions.InvalidRequestException;
 import com.sagun.ecommerce_backend.customExceptions.UserNotFoundException;
 import com.sagun.ecommerce_backend.dto.LoginCodeResponseDTO;
 import com.sagun.ecommerce_backend.dto.VerifyOtpRequestDto;
@@ -80,11 +81,7 @@ public class AuthService {
         User user = userRepository.findByPhoneNumber(phoneNumber).orElseThrow(() -> new UserNotFoundException("User does not exists"));
         LoginCode loginCode = user.getLoginCode();
         if(loginCode == null ){
-            try {
-                throw new BadRequestException("OTP is null");
-            } catch (BadRequestException e) {
-                throw new RuntimeException(e);
-            }
+                throw new InvalidRequestException("OTP Expired. Please request a new OTP");
         }
         if(!phoneNumber.equals(user.getPhoneNumber()) || !requestDto.otp().equals(loginCode.getCode())){
             throw new RuntimeException("phone number or otp does not matches ");

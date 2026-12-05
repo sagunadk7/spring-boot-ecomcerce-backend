@@ -7,6 +7,7 @@ import com.sagun.ecommerce_backend.dto.ProductResponseDTO;
 import com.sagun.ecommerce_backend.dto.UpdateProductRequestDTO;
 import com.sagun.ecommerce_backend.entity.Product;
 import com.sagun.ecommerce_backend.entity.User;
+import com.sagun.ecommerce_backend.enums.ProductCategory;
 import com.sagun.ecommerce_backend.principal.UserPrincipal;
 import com.sagun.ecommerce_backend.repository.ProductRepository;
 import com.sagun.ecommerce_backend.repository.UserRepository;
@@ -32,6 +33,7 @@ public class ProductService {
         Product product = new Product();
         product.setName(request.productName());
         product.setDescription(request.description()!=null?request.description():"Product details unavailable");
+        product.setCategories(request.categories());
         product.setPrice(request.price());
         product.setCurrency(request.currency());
         product.setStockQuantity(request.stockQuantity());
@@ -50,21 +52,32 @@ public class ProductService {
         Product product = productRepository.findById(productId).orElseThrow(() -> new ProductDoesNotExist("Product does not exists"));
         Long productOwner = product.getUser().getId();
         if(!productOwner.equals(userId)){
-            throw new AccessDeniedException("Something went wrong");
+            throw new AccessDeniedException("You are not allowed to update this product");
         }
         if(StringUtils.hasText(request.productName()) && !Objects.equals(product.getName(), request.productName())){
-            product.setName(request.productName());
+            String name = request.productName().trim();
+            product.setName(name);
         }
         if(StringUtils.hasText(request.description()) && !Objects.equals(product.getDescription(), request.description())){
-            product.setDescription(request.description());
+            String description = request.description().trim();
+            product.setDescription(description);
         }
+
+        if(request.categories() != null && !request.categories().isEmpty()){
+            for(ProductCategory category: request.categories()){
+                if(!product.getCategories().contains(category)){
+                    product.getCategories().add(category);
+                }
+            }
+        }
+
         if(request.price() != null && request.price().compareTo(BigDecimal.ZERO) > 0 && !Objects.equals(product.getPrice(), request.price())){
             product.setPrice(request.price());
         }
         if(StringUtils.hasText(request.currency()) && !Objects.equals(product.getCurrency(), request.currency())){
             product.setCurrency(request.currency());
         }
-        if(!Objects.equals(product.getStockQuantity(), request.stockQuantity())){
+        if(request.stockQuantity() != null && !Objects.equals(product.getStockQuantity(), request.stockQuantity())){
             product.setStockQuantity(request.stockQuantity());
         }
         Product save = productRepository.save(product);

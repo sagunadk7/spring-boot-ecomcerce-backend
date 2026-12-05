@@ -1,14 +1,17 @@
 package com.sagun.ecommerce_backend.dto;
 
 import com.sagun.ecommerce_backend.entity.Product;
+import com.sagun.ecommerce_backend.enums.ProductCategory;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Set;
 
 public record ProductResponseDTO(
         Long id,
         String productName,
         String description,
+        Set<ProductCategory> categories,
         BigDecimal price,
         String currency,
         Integer stockQuantity,
@@ -21,6 +24,7 @@ public record ProductResponseDTO(
           product.getId(),
           product.getName(),
           product.getDescription(),
+          product.getCategories(),
           product.getPrice(),
           product.getCurrency(),
           product.getStockQuantity(),

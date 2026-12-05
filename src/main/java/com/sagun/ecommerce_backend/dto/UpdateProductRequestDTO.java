@@ -1,13 +1,15 @@
 package com.sagun.ecommerce_backend.dto;
 
+import com.sagun.ecommerce_backend.enums.ProductCategory;
+import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.*;
 
 
 import java.math.BigDecimal;
+import java.util.Set;
 
 public record UpdateProductRequestDTO(
 
-        @NotBlank
         @Size(min = 5 , max = 100, message = "Product name must be between 5 and 100")
         String productName,
 
@@ -19,9 +21,13 @@ public record UpdateProductRequestDTO(
         @Digits(integer = 8 , fraction = 2, message = "Price can have at most 2 decimal places")
         BigDecimal price,
 
+        @Nullable
+        Set<ProductCategory> categories,
+
         @Size(min = 3, max = 3, message = "Currency must be a 3-digit ISO  code")
         String currency,
 
+
         @PositiveOrZero(message = "Stock quantity can not be negative")
-        int stockQuantity
+        Integer stockQuantity
 ) {}

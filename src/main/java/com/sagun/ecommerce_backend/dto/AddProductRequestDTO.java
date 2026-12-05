@@ -1,8 +1,10 @@
 package com.sagun.ecommerce_backend.dto;
 
+import com.sagun.ecommerce_backend.enums.ProductCategory;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.util.Set;
 
 public record AddProductRequestDTO(
         @NotBlank(message = "product name can't be blank")
@@ -12,6 +14,9 @@ public record AddProductRequestDTO(
         @Pattern(regexp = ".*\\S.*",message = "Description cannot be blank if provided ")
         @Size(max = 500, message = "Description can't exceed 500 characters")
         String description,
+
+        @NotEmpty(message = "Product must have at least one category")
+        Set<ProductCategory> categories,
 
         @NotNull(message = "Price can't be null")
         @Positive(message = "Price must be greater than zero")
@@ -25,5 +30,6 @@ public record AddProductRequestDTO(
         @NotNull(message = "stock quantity required")
         @PositiveOrZero(message = "Stock quantity cannot be negative")
         int stockQuantity
+
 
 ) { }
