@@ -10,8 +10,11 @@ public record CartResponseDTO(
         Long cartId,
         Long userId,
         List<CartItemResponse> items,
+        int totalItems,
         BigDecimal totalPrice,
         List<String> currencies,
+        boolean isEmpty,
+        String message,
         List<CartIssue> issues
 
 ) {
@@ -32,6 +35,7 @@ public record CartResponseDTO(
             Integer availableStock
     ){}
     public static CartResponseDTO from (Cart cart, List<String> currencies, List<CartIssue> issues ){
+        String message;
         List<CartItemResponse> itemResponses= cart.getItems().stream()
                 .map(item -> {
                     BigDecimal price = item.getProduct().getPrice();
@@ -50,13 +54,48 @@ public record CartResponseDTO(
         BigDecimal total = itemResponses.stream()
                 .map(CartItemResponse::subtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        boolean isEmpty = itemResponses.isEmpty();
+        if(isEmpty){
+            message = "Your shopping cart is empty. Start adding products";
+        } else if (issues != null && !issues.isEmpty()) {
+            message = "Card updated with some items rejected";
+        } else {
+            message = "Cart retrieved successfully";
+        }
         return new CartResponseDTO(
                 cart.getId(),
                 cart.getUserId(),
                 itemResponses,
+                itemResponses.stream()
+                        .mapToInt(CartItemResponse::quantity)
+                        .sum(),
                 total,
                 currencies,
-                issues);
+                isEmpty,
+                message,
+                issues == null ? List.of():List.copyOf(issues));
+    }
+
+    public static CartResponseDTO empty(List<CartIssue> issues) {
+        return empty(null,null,issues);
+    }
+
+    public static CartResponseDTO empty(
+            Long cartId,
+            Long userId,
+            List<CartIssue> issues
+    ){
+     return new CartResponseDTO(
+             cartId,
+             userId,
+             List.of(),
+             0,
+             BigDecimal.ZERO,
+             null,
+             true,
+             "Your shopping cart is empty. Start adding products",
+             issues
+     );
     }
 
 }
