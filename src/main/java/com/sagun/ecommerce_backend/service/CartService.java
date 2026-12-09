@@ -205,5 +205,4 @@ public class CartService {
                 })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
-
 }

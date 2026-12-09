@@ -40,6 +40,9 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private  boolean isEnabled = true;
 
+    @OneToMany(mappedBy = "user",cascade = CascadeType.ALL)
+    private List<Order> orders = new ArrayList<>();
+
     public void addProduct(Product product){
         products.add(product);
         product.setUser(this);
@@ -49,5 +52,7 @@ public class User extends BaseEntity {
         products.remove(product);
         product.setUser(null);
     }
+
+
 
 }
