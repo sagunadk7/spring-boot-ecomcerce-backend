@@ -2,6 +2,7 @@ package com.sagun.ecommerce_backend.controller;
 
 import com.sagun.ecommerce_backend.dto.CartRequestDTO;
 import com.sagun.ecommerce_backend.dto.CartResponseDTO;
+import com.sagun.ecommerce_backend.dto.OrderResponseDTO;
 import com.sagun.ecommerce_backend.dto.RemoveCartItemResponseDTO;
 import com.sagun.ecommerce_backend.principal.UserPrincipal;
 import com.sagun.ecommerce_backend.service.CartService;
@@ -34,6 +35,11 @@ public class CartController {
     public RemoveCartItemResponseDTO deleteItemFromCartById(@AuthenticationPrincipal UserPrincipal principal,
                                                             @PathVariable Long cartItemId){
         return cartService.deleteCartItemsById(principal, cartItemId);
+    }
+
+    @PostMapping("/order")
+    public OrderResponseDTO orderAllItemFromCart(@AuthenticationPrincipal UserPrincipal principal){
+        return cartService.orderAllFromCart(principal);
     }
 
 }

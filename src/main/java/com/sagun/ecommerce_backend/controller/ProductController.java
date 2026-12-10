@@ -35,7 +35,6 @@ public class ProductController {
                                                                 @Valid @RequestBody UpdateProductRequestDTO requestDTO){
         return ResponseEntity.ok(service.updateProductById(productId, requestDTO, principal));
     }
-
     @DeleteMapping("/{productId}")
     public ResponseEntity<Void> deleteProductById(@PathVariable Long productId,
                                   @AuthenticationPrincipal UserPrincipal principal){
