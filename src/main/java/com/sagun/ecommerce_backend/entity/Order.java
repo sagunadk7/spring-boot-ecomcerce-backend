@@ -42,7 +42,7 @@ public class Order extends BaseEntity{
     }
 
     public void removeItem(OrderItem item){
-        items.add(item);
+        items.remove(item);
         item.setOrder(null);
     }
 

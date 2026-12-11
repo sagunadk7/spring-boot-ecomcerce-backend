@@ -1,5 +1,6 @@
 package com.sagun.ecommerce_backend.globalExceptions;
 
+import com.sagun.ecommerce_backend.customExceptions.ProductDoesNotExist;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
@@ -30,6 +31,11 @@ public class ExceptionsHandler {
     @ExceptionHandler(RuntimeException.class)
     ProblemDetail runtimeException(RuntimeException exception){
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,exception.getMessage());
+    }
+
+    @ExceptionHandler(ProductDoesNotExist.class)
+    ProblemDetail productNotFoundException(ProductDoesNotExist productDoesNotExist){
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NO_CONTENT, productDoesNotExist.getMessage());
     }
 
 

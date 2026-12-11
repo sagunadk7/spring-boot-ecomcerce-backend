@@ -15,11 +15,14 @@ import java.math.BigDecimal;
 @Entity
 public class OrderItem extends BaseEntity {
 
+    @Column(name = "vendor_id",nullable = false)
+    private Long vendorId;
+
     @Column(name = "product_name",nullable = false,length = 100)
     private String productName;
 
     @Column(nullable = false)
-    private Integer quantity;
+    private int quantity;
 
     @Column(name = "unit_price",nullable = false, precision = 10,scale = 2)
     private BigDecimal unitPrice;

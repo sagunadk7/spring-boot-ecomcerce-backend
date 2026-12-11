@@ -1,15 +1,17 @@
 package com.sagun.ecommerce_backend.service;
 
 
+import com.sagun.ecommerce_backend.customExceptions.UserNotFoundException;
 import com.sagun.ecommerce_backend.dto.CartRequestDTO;
 import com.sagun.ecommerce_backend.dto.CartResponseDTO;
+import com.sagun.ecommerce_backend.dto.OrderResponseDTO;
 import com.sagun.ecommerce_backend.dto.RemoveCartItemResponseDTO;
-import com.sagun.ecommerce_backend.entity.Cart;
-import com.sagun.ecommerce_backend.entity.CartItem;
-import com.sagun.ecommerce_backend.entity.Product;
+import com.sagun.ecommerce_backend.entity.*;
 import com.sagun.ecommerce_backend.principal.UserPrincipal;
 import com.sagun.ecommerce_backend.repository.CartRepository;
+import com.sagun.ecommerce_backend.repository.OrderRepository;
 import com.sagun.ecommerce_backend.repository.ProductRepository;
+import com.sagun.ecommerce_backend.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,8 @@ public class CartService {
 
     private final CartRepository cartRepository;
     private final ProductRepository productRepository;
+    private final OrderRepository orderRepository;
+    private final UserRepository userRepository;
 
     public CartResponseDTO addItemToCart(UserPrincipal principal, List<CartRequestDTO> requests){
         Long userId = principal.getUserId();
@@ -101,7 +105,6 @@ public class CartService {
                     List.of()
             );
         }
-
         List<String> currencies = items.stream()
                 .filter(Objects::nonNull)
                 .filter(item->item.getProduct() != null)
@@ -171,6 +174,54 @@ public class CartService {
                 "Product removed from cart successfully"
         );
         
+    }
+
+    public OrderResponseDTO orderAllFromCart(UserPrincipal principal){
+        Long userId = principal.getUserId();
+        User user  = userRepository.findById(userId).orElseThrow(()-> new UserNotFoundException("User does not exists"));
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow( () ->
+                        new EntityNotFoundException("Cart does not exist.")
+                );
+
+        if(cart.getItems() == null || cart.getItems().isEmpty()){
+            throw new IllegalStateException("Cart is empty");
+        }
+
+        Order order = new Order();
+        order.setUser(user);
+        order.setNumber(UUID.randomUUID().toString());
+        order.setTotalAmount(BigDecimal.ZERO);
+
+
+        List<CartItem> items = new ArrayList<>(cart.getItems());
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for(CartItem cartItem: items){
+            if(cartItem == null || cartItem.getProduct() == null){
+                continue;
+            }
+            BigDecimal unitPrice = cartItem.getProduct().getPrice();
+            BigDecimal lineTotal = unitPrice.multiply(
+                    BigDecimal.valueOf(cartItem.getQuantity())
+            );
+            totalAmount = totalAmount.add(lineTotal);
+            OrderItem orderItem = new OrderItem(
+                    cartItem.getProduct().getUser().getId(),
+                    cartItem.getProduct().getName(),
+                    cartItem.getQuantity(),
+                    unitPrice,
+                    cartItem.getProduct().getCurrency(),
+                    order
+            );
+            order.addItem(orderItem);
+        }
+        if(order.getItems().isEmpty()){
+            throw new IllegalStateException("No valid cart items");
+        }
+        Order savedOrder = orderRepository.save(order);
+        cart.getItems().clear();
+        cartRepository.save(cart);
+        return OrderResponseDTO.from(savedOrder);
     }
 
     private BigDecimal calculateSubTotal(List<CartItem> items){
