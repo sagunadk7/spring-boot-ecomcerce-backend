@@ -2,6 +2,7 @@ package com.sagun.ecommerce_backend.dto;
 
 import com.sagun.ecommerce_backend.entity.Order;
 import com.sagun.ecommerce_backend.entity.OrderItem;
+import com.sagun.ecommerce_backend.enums.OrderItemStatus;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -11,7 +12,6 @@ import java.util.Objects;
 
 public record OrderResponseDTO (
         Long orderId,
-        String status,
         List<String> currencies,
         BigDecimal totalAmount,
         Instant createdAt,
@@ -22,7 +22,8 @@ public record OrderResponseDTO (
             int quantity,
             BigDecimal unitPrice,
             String currency,
-            BigDecimal lineTotal
+            BigDecimal lineTotal,
+            OrderItemStatus status
 
     ){}
 
@@ -35,7 +36,8 @@ public record OrderResponseDTO (
                         orderItem.getQuantity(),
                         orderItem.getUnitPrice(),
                         orderItem.getCurrency(),
-                        orderItem.getUnitPrice().multiply(BigDecimal.valueOf(orderItem.getQuantity()))
+                        orderItem.getUnitPrice().multiply(BigDecimal.valueOf(orderItem.getQuantity())),
+                        orderItem.getStatus()
 
                 ))
                 .toList();
@@ -48,7 +50,6 @@ public record OrderResponseDTO (
                 .map(item -> item.currency()).distinct().toList();
         return new OrderResponseDTO(
                 order.getId(),
-                order.getStatus(),
                 currencies,
                 totalAmount,
                 order.getCreatedAt(),

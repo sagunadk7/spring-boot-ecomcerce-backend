@@ -1,5 +1,6 @@
 package com.sagun.ecommerce_backend.entity;
 
+import com.sagun.ecommerce_backend.enums.OrderItemStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -15,9 +16,6 @@ import java.math.BigDecimal;
 @Entity
 public class OrderItem extends BaseEntity {
 
-    @Column(name = "vendor_id",nullable = false)
-    private Long vendorId;
-
     @Column(name = "product_name",nullable = false,length = 100)
     private String productName;
 
@@ -29,6 +27,14 @@ public class OrderItem extends BaseEntity {
 
     @Column(name = "currency", length = 3, nullable = false)
     private String currency;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "vendor_id", nullable = false)
+    private User vendor;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private OrderItemStatus status = OrderItemStatus.PENDING;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(

@@ -15,11 +15,11 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class OrderService {
+public class UserOrderService {
 
     private final OrderRepository orderRepository;
 
-    public List<OrderResponseDTO> getOrder(UserPrincipal principal){
+    public List<OrderResponseDTO> getUserOrder(UserPrincipal principal){
         Long userId = principal.getUserId();
         List<Order> orderNotFound = orderRepository.findByUserId(userId).orElseThrow(() -> new EntityNotFoundException("Order not found"));
         List<OrderResponseDTO> responseDTOS = new ArrayList<>();

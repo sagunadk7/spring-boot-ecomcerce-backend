@@ -197,22 +197,21 @@ public class CartService {
         List<CartItem> items = new ArrayList<>(cart.getItems());
         BigDecimal totalAmount = BigDecimal.ZERO;
         for(CartItem cartItem: items){
-            if(cartItem == null || cartItem.getProduct() == null){
+            Product product = cartItem.getProduct();
+            if(cartItem == null || product == null){
                 continue;
             }
-            BigDecimal unitPrice = cartItem.getProduct().getPrice();
+            BigDecimal unitPrice = product.getPrice();
             BigDecimal lineTotal = unitPrice.multiply(
                     BigDecimal.valueOf(cartItem.getQuantity())
             );
             totalAmount = totalAmount.add(lineTotal);
-            OrderItem orderItem = new OrderItem(
-                    cartItem.getProduct().getUser().getId(),
-                    cartItem.getProduct().getName(),
-                    cartItem.getQuantity(),
-                    unitPrice,
-                    cartItem.getProduct().getCurrency(),
-                    order
-            );
+            OrderItem orderItem = new OrderItem();
+            orderItem.setVendor(product.getUser());
+            orderItem.setProductName(product.getName());
+            orderItem.setQuantity(cartItem.getQuantity());
+            orderItem.setUnitPrice(unitPrice);
+            orderItem.setCurrency(product.getCurrency());
             order.addItem(orderItem);
         }
         if(order.getItems().isEmpty()){
