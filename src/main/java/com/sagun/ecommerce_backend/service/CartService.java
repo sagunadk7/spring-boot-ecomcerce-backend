@@ -53,6 +53,7 @@ public class CartService {
                 });
         Map<Long, CartItem> existingItemsByProductId = cart.getItems().stream().collect(Collectors.toMap(item -> item.getProduct().getId(), Function.identity()));
         List<CartResponseDTO.CartIssue> issues = new ArrayList<>();
+        List<CartItem> addedItems = new ArrayList<>();
         for(Map.Entry<Long,Integer> entry: quantityByProductId.entrySet()){
             Long productId = entry.getKey();
             Integer requestQty = entry.getValue();
@@ -62,7 +63,7 @@ public class CartService {
                 continue;
             }
             CartItem existingItem = existingItemsByProductId.get(productId);
-            int currentCartQty = (existingItem != null) ? existingItem.getQuantity() : 0;
+            int currentCartQty = existingItem != null ? existingItem.getQuantity() : 0;
             int totalDesiredQty = currentCartQty + requestQty;
 
             if(totalDesiredQty > product.getStockQuantity()){
@@ -76,19 +77,51 @@ public class CartService {
             }
             if(existingItem != null){
                 existingItem.setQuantity(totalDesiredQty);
+                addedItems.add(existingItem);
             } else {
                 CartItem newItem = new CartItem();
                 newItem.setProduct(product);
                 newItem.setQuantity(requestQty);
                 cart.addItem(newItem);
+                addedItems.add(newItem);
             }
         }
         cart.setUpdateAt(Instant.now());
+        Cart savedCart = cartRepository.saveAndFlush(cart);
+        List<CartResponseDTO.CartItemResponse> itemResponses = addedItems.stream()
+                .map(item -> {
+                    BigDecimal price = item.getProduct().getPrice();
+                    BigDecimal subTotal = price.multiply(BigDecimal.valueOf(item.getQuantity()));
+                    return new CartResponseDTO.CartItemResponse(
+                            item.getId(),
+                            item.getProduct().getId(),
+                            item.getProduct().getName(),
+                            price,
+                            item.getQuantity(),
+                            subTotal,
+                            item.getProduct().getCurrency()
+                    );
+                }).toList();
         List<String> currencies = cart.getItems().stream()
                 .map(item -> item.getProduct().getCurrency())
                 .toList();
-        Cart savedCart = cartRepository.save(cart);
-        return CartResponseDTO.from(savedCart, currencies, issues);
+        BigDecimal total = itemResponses.stream()
+                .map(CartResponseDTO.CartItemResponse::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new CartResponseDTO(
+                savedCart.getId(),
+                savedCart.getUserId(),
+                itemResponses,
+                itemResponses.stream().
+                        mapToInt(CartResponseDTO.CartItemResponse::quantity).sum(),
+                total,
+                currencies,
+                itemResponses.isEmpty(),
+                itemResponses.isEmpty()
+                        ? "No items were added to cart"
+                        : "Requested items added to cart successfully",
+                issues
+        );
     }
 
     public CartResponseDTO getCartItems(UserPrincipal principal){
@@ -221,6 +254,14 @@ public class CartService {
         cart.getItems().clear();
         cartRepository.save(cart);
         return OrderResponseDTO.from(savedOrder);
+    }
+
+    public CartResponseDTO getCartItemById(UserPrincipal principal, Long cartItemId){
+        Long userId = principal.getUserId();
+        Cart cart = cartRepository.findByUserId(userId).orElseThrow(() -> new EntityNotFoundException(" Cart is already empty"));
+        List<CartItem> list = cart.getItems().stream().filter(cartItem -> cartItem.getId().equals(cartItemId)).toList();
+        List<String> currencies = list.stream().map(item->item.getProduct().getCurrency()).toList();
+        return CartResponseDTO.ofSingleItemFrom(cartItemId,cart,currencies,List.of());
     }
 
     private BigDecimal calculateSubTotal(List<CartItem> items){

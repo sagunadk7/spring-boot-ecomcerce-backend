@@ -28,7 +28,7 @@ public abstract class BaseEntity {
     @CreatedDate
     private Instant createdAt;
 
-    @Column(name = "updated_at",nullable = false,updatable = false)
+    @Column(name = "updated_at",nullable = false)
     @LastModifiedDate
     private Instant updateAt;
 

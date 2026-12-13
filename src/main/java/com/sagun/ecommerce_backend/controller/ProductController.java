@@ -11,6 +11,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/products")
 @RequiredArgsConstructor
@@ -40,6 +42,11 @@ public class ProductController {
                                   @AuthenticationPrincipal UserPrincipal principal){
         service.deleteById(principal, productId);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping
+    public List<ProductResponseDTO> getMyProducts(@AuthenticationPrincipal UserPrincipal principal){
+        return service.getMyProducts(principal);
     }
 
 }

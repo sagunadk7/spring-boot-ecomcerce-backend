@@ -5,26 +5,31 @@ import com.sagun.ecommerce_backend.principal.UserPrincipal;
 import com.sagun.ecommerce_backend.service.UserOrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/api/v1/order")
+@RequestMapping("/api/v1/user/order")
 public class UserOrderController {
 
     private final UserOrderService orderService;
 
-    @GetMapping("/user")
-    public List<OrderResponseDTO> getUserOrder(@AuthenticationPrincipal UserPrincipal principal){
-        return orderService.getUserOrder(principal);
+    @GetMapping
+    public List<OrderResponseDTO> getMyOrders(@AuthenticationPrincipal UserPrincipal principal){
+        return orderService.getMyOrders(principal);
     }
-    @GetMapping("/vendor")
-    public void getVendorOrder(@AuthenticationPrincipal UserPrincipal principal){
 
+    @PostMapping
+    public OrderResponseDTO orderAllItemFromCart(@AuthenticationPrincipal UserPrincipal principal){
+        return orderService.orderAllFromCart(principal);
+    }
+
+    @GetMapping("/{orderId}")
+    public OrderResponseDTO getMyOrderById(@AuthenticationPrincipal UserPrincipal principal,
+                                                 @PathVariable Long orderId){
+        return orderService.getMyOrderById(principal, orderId);
     }
 
 }

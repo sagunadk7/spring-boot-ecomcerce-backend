@@ -98,4 +98,51 @@ public record CartResponseDTO(
      );
     }
 
+    public static CartResponseDTO ofSingleItemFrom(Long cartItemId, Cart cart, List<String> currencies, List<CartIssue> issues){
+        String message;
+        boolean cartIsEmpty = cart.getItems().isEmpty();
+        List<CartItemResponse> itemResponses= cart.getItems().stream()
+                .filter(cartItem -> cartItem.getId().equals(cartItemId))
+                .map(item -> {
+                    BigDecimal price = item.getProduct().getPrice();
+                    BigDecimal subTotal = price.multiply(BigDecimal.valueOf(item.getQuantity()));
+                    return new CartItemResponse(
+                            item.getId(),
+                            item.getProduct().getId(),
+                            item.getProduct().getName(),
+                            price,
+                            item.getQuantity(),
+                            subTotal,
+                            item.getProduct().getCurrency()
+                    );
+                })
+                .toList();
+        BigDecimal total = itemResponses.stream()
+                .map(CartItemResponse::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        boolean itemNotFound = itemResponses.isEmpty();
+        if(cartIsEmpty){
+                message = "Your shopping cart is empty. Start adding products";
+
+        } else if (itemNotFound) {
+            message = "Your shopping cart does not have item with id "+ cartItemId;
+        } else if (issues != null && !issues.isEmpty()) {
+            message = "Card updated with some items rejected";
+        } else  {
+            message = "Cart item retrieved successfully";
+        }
+        return new CartResponseDTO(
+                cart.getId(),
+                cart.getUserId(),
+                itemResponses,
+                itemResponses.stream()
+                        .mapToInt(CartItemResponse::quantity)
+                        .sum(),
+                total,
+                currencies,
+                cartIsEmpty,
+                message,
+                issues == null ? List.of():List.copyOf(issues));
+    }
+
 }

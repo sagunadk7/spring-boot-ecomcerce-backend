@@ -14,13 +14,16 @@ import com.sagun.ecommerce_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class ProductService {
 
     private final ProductRepository productRepository;
@@ -90,6 +93,17 @@ public class ProductService {
             throw new AccessDeniedException("You do not have permission to delete this product");
         }
         productRepository.delete(product);
+    }
+
+    public List<ProductResponseDTO> getMyProducts(UserPrincipal principal){
+        Long userId = principal.getUserId();
+        if(userId == null || userId <= 0 ){
+            throw new AccessDeniedException("Invalid request");
+        }
+        User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("User does not exists"));
+        List<Product> products = user.getProducts();
+        return products.stream().map(ProductResponseDTO::from).toList();
+
     }
 
 }

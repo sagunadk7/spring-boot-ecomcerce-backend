@@ -8,7 +8,7 @@ import java.time.Instant;
 import java.util.Set;
 
 public record ProductResponseDTO(
-        Long id,
+        Long productId,
         String productName,
         String description,
         Set<ProductCategory> categories,

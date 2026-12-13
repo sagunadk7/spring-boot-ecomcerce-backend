@@ -20,7 +20,7 @@ public class CartController {
 
     private final CartService cartService;
 
-    @PostMapping
+    @PostMapping("/items")
     public CartResponseDTO addToCart(@AuthenticationPrincipal UserPrincipal principal,
                                      @Valid  @RequestBody List<CartRequestDTO> requests){
         return cartService.addItemToCart(principal, requests);
@@ -31,15 +31,16 @@ public class CartController {
         return cartService.getCartItems(principal);
     }
 
-    @DeleteMapping("/{cartItemId}")
+    @GetMapping("/items/{itemId}")
+    public CartResponseDTO getCartItemById(@AuthenticationPrincipal UserPrincipal principal,
+                                           @PathVariable Long itemId){
+        return cartService.getCartItemById(principal, itemId);
+    }
+
+    @DeleteMapping("/items/{cartItemId}")
     public RemoveCartItemResponseDTO deleteItemFromCartById(@AuthenticationPrincipal UserPrincipal principal,
                                                             @PathVariable Long cartItemId){
         return cartService.deleteCartItemsById(principal, cartItemId);
-    }
-
-    @PostMapping("/order")
-    public OrderResponseDTO orderAllItemFromCart(@AuthenticationPrincipal UserPrincipal principal){
-        return cartService.orderAllFromCart(principal);
     }
 
 }
