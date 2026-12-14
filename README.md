@@ -1,115 +1,140 @@
 # Spring Boot Ecommerce Backend
 
-A RESTful ecommerce backend built with Spring Boot. It provides OTP-based authentication, product management, shopping carts, customer orders, vendor order management, and JWT authorization.
+A stateless REST API for a multi-vendor ecommerce platform, built with Spring Boot 4 and PostgreSQL. It supports phone-number OTP login, JWT-protected requests, product and inventory management, shopping carts, customer orders, and vendor order-item fulfillment.
 
 ## Features
 
-- Phone-number and OTP login
-- Stateless JWT authentication
-- Role-aware user principals
-- Product creation, retrieval, update, and deletion
-- Shopping cart add, view, and remove operations
-- Customer order creation and order history
-- Vendor order-item listing and status updates
-- PostgreSQL persistence with Spring Data JPA
-- Bean validation and centralized exception handling
+- OTP-based login with five-minute verification codes
+- JWT bearer authentication and role-aware Spring Security principals
+- Product CRUD with category, price, currency, and stock fields
+- Product ownership checks for update and delete operations
+- Shopping cart with quantity merging and insufficient-stock validation
+- Order creation from the full cart and automatic cart clearing
+- Customer order history and order lookup
+- Paginated vendor order items and order-item status updates
+- JPA auditing with created and updated timestamps
+- PostgreSQL persistence through Spring Data JPA/Hibernate
 
-## Tech Stack
+## Technology
 
 | Component | Technology |
-|---|---|
+| --- | --- |
 | Language | Java 21 |
 | Framework | Spring Boot 4.1.2 |
-| Data | Spring Data JPA / Hibernate |
+| Web | Spring MVC / `spring-boot-starter-webmvc` |
+| Persistence | Spring Data JPA, Hibernate |
 | Database | PostgreSQL |
-| Security | Spring Security, JWT |
+| Security | Spring Security, JJWT 0.13.0 |
+| Validation | Jakarta Bean Validation |
 | Build | Maven Wrapper |
-| Validation | Jakarta Validation |
-| Utility | Lombok |
+| Utilities | Lombok |
 
 ## Project Structure
 
 ```text
 src/main/java/com/sagun/ecommerce_backend/
-├── config/             # Security and JPA auditing configuration
-├── controller/         # REST API endpoints
-├── customExceptions/   # Domain-specific exceptions
-├── dto/                # Request and response models
+├── config/             # Security and JPA auditing
+├── controller/         # REST controllers
+├── customExceptions/   # Domain exceptions
+├── dto/                # API request and response records
 ├── entity/             # JPA entities
-├── enums/              # Roles, statuses, categories, and OTP types
+├── enums/              # Roles, OTP types, categories, and order statuses
 ├── filter/             # JWT authentication filter
-├── globalExceptions/   # Centralized exception handling
-├── principal/          # Authenticated user principal
+├── globalExceptions/   # Exception-handling definitions
+├── principal/          # Authenticated UserDetails implementation
 ├── repository/         # Spring Data repositories
-├── service/            # Business logic
+├── service/            # Authentication and business logic
 └── utils/              # JWT and OTP utilities
 ```
 
 ## Prerequisites
 
-- Java 21 or newer
-- PostgreSQL 13 or newer
-- Maven is not required separately; use the included Maven Wrapper
+- Java 21
+- PostgreSQL
+- A PostgreSQL database and credentials
+- A secret key of at least 32 characters for HMAC-SHA JWT signing
 
-## Database Setup
+The included Maven Wrapper means a separate Maven installation is not required.
 
-Create a PostgreSQL database and user matching the application defaults:
+## Configuration
+
+The application requires environment variables; no database or JWT defaults are provided in `application.properties`.
+
+| Variable | Required | Description | Example |
+| --- | --- | --- | --- |
+| `SPRING_DATASOURCE_URL` | Yes | PostgreSQL JDBC URL | `jdbc:postgresql://localhost:5432/ecommerce` |
+| `SPRING_DATASOURCE_USERNAME` | Yes | Database username | `ecommerce` |
+| `SPRING_DATASOURCE_PASSWORD` | Yes | Database password | `change-me` |
+| `JWT_ACCESS_TOKEN_EXPIRATION` | Yes | Access-token lifetime in milliseconds | `900000` |
+| `JWT_SECRET_KEY` | Yes | HMAC signing key; keep this secret | `replace-with-at-least-32-random-characters` |
+
+Create a database before starting the application:
 
 ```sql
 CREATE DATABASE ecommerce;
-CREATE USER ecommerceadmin WITH PASSWORD 'elogin@1';
-GRANT ALL PRIVILEGES ON DATABASE ecommerce TO ecommerceadmin;
 ```
 
-The default connection settings are in `src/main/resources/application.properties`:
-
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/ecommerce
-spring.datasource.username=ecommerceadmin
-spring.datasource.password=elogin@1
-spring.jpa.hibernate.ddl-auto=update
-```
-
-You can override them with Spring Boot environment variables:
+For local development, export the variables:
 
 ```bash
 export SPRING_DATASOURCE_URL='jdbc:postgresql://localhost:5432/ecommerce'
-export SPRING_DATASOURCE_USERNAME='ecommerceadmin'
-export SPRING_DATASOURCE_PASSWORD='your-password'
+export SPRING_DATASOURCE_USERNAME='ecommerce'
+export SPRING_DATASOURCE_PASSWORD='change-me'
+export JWT_ACCESS_TOKEN_EXPIRATION='900000'
+export JWT_SECRET_KEY='replace-with-at-least-32-random-characters'
 ```
 
-## Run the Application
+On Windows PowerShell:
 
-On Linux or macOS:
+```powershell
+$env:SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:5432/ecommerce"
+$env:SPRING_DATASOURCE_USERNAME="ecommerce"
+$env:SPRING_DATASOURCE_PASSWORD="change-me"
+$env:JWT_ACCESS_TOKEN_EXPIRATION="900000"
+$env:JWT_SECRET_KEY="replace-with-at-least-32-random-characters"
+```
+
+Hibernate uses `spring.jpa.hibernate.ddl-auto=update`, and SQL logging is enabled in `application.properties`.
+
+## Running the Application
+
+Linux/macOS:
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-On Windows:
+Windows:
 
 ```powershell
 mvnw.cmd spring-boot:run
 ```
 
-The API starts at `http://localhost:8080` by default.
+The API listens on `http://localhost:8080` by default.
+
+Build and run the JAR:
+
+```bash
+./mvnw clean package
+java -jar target/ecommerce-backend-0.0.1-SNAPSHOT.jar
+```
 
 ## Authentication
 
-Authentication uses a 10-digit phone number and a six-digit OTP.
+Only these endpoints are public:
 
-1. Request an OTP by sending the phone number as a JSON string.
-2. The OTP is returned in the API response. It is also stored in the database and expires after five minutes.
-3. Verify the OTP to receive a bearer JWT.
-4. Send the token in subsequent requests:
+- `POST /api/v1/auth/get-code`
+- `POST /api/v1/auth/verify-otp`
+
+Every other endpoint requires:
 
 ```http
 Authorization: Bearer <access-token>
 ```
 
-JWT access tokens expire after 15 minutes.
+### 1. Request an OTP
 
-### Request an OTP
+Send the 10-digit phone number as a JSON string:
 
 ```bash
 curl --request POST 'http://localhost:8080/api/v1/auth/get-code' \
@@ -117,7 +142,22 @@ curl --request POST 'http://localhost:8080/api/v1/auth/get-code' \
   --data '"9812345678"'
 ```
 
-### Verify an OTP
+The response includes the OTP, expiry timestamp, and remaining lifetime:
+
+```json
+{
+  "message": "Verification code sent successfully",
+  "otp": "123456",
+  "expiresAt": "2026-12-14T05:00:00",
+  "expiresInSeconds": 300
+}
+```
+
+If an active OTP already exists, the API returns that code and its remaining lifetime. Requesting a code creates or reuses a user record. OTPs expire after five minutes.
+
+> **Development behavior:** the OTP is returned in the API response. This repository does not send SMS messages. Replace this with a secure delivery provider before production use and never expose OTP values in production responses.
+
+### 2. Verify the OTP
 
 ```bash
 curl --request POST 'http://localhost:8080/api/v1/auth/verify-otp' \
@@ -128,31 +168,134 @@ curl --request POST 'http://localhost:8080/api/v1/auth/verify-otp' \
   }'
 ```
 
-## API Overview
+Successful verification returns:
 
-All endpoints use the `/api/v1` base path. Authentication endpoints are public; the remaining endpoints require a valid JWT.
+```json
+{
+  "accessToken": "<jwt>",
+  "tokenType": "Bearer",
+  "expiresInSeconds": 900
+}
+```
 
-| Area | Method | Endpoint | Description |
-|---|---|---|---|
-| Auth | `POST` | `/auth/get-code` | Request a login OTP |
-| Auth | `POST` | `/auth/verify-otp` | Verify OTP and return a JWT |
-| Profile | `PATCH` | `/user-profile` | Update the authenticated user's profile |
-| Products | `POST` | `/products` | Add a product |
-| Products | `GET` | `/products/{productId}` | Get a product by ID |
-| Products | `PUT` | `/products/{productId}` | Update a product |
-| Products | `DELETE` | `/products/{productId}` | Delete a product |
-| Products | `GET` | `/products` | List products owned by the authenticated user |
-| Cart | `POST` | `/cart/items` | Add one or more items to the cart |
-| Cart | `GET` | `/cart` | Get the authenticated user's cart |
-| Cart | `GET` | `/cart/items/{itemId}` | Get a cart item |
-| Cart | `DELETE` | `/cart/items/{cartItemId}` | Remove a cart item |
-| Customer orders | `GET` | `/user/order` | List the customer's orders |
-| Customer orders | `POST` | `/user/order` | Create an order from the cart |
-| Customer orders | `GET` | `/user/order/{orderId}` | Get a customer order by ID |
-| Vendor orders | `GET` | `/vendor/order-items` | Page through vendor order items |
-| Vendor orders | `PATCH` | `/vendor/order-items/{id}/status` | Update an order-item status |
+The OTP is cleared after successful verification. Set `JWT_ACCESS_TOKEN_EXPIRATION=900000` for an equivalent 15-minute JWT lifetime.
 
-## Testing
+## API Reference
+
+### Authentication
+
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/get-code` | Public | Create or reuse a six-digit OTP for a 10-digit phone number |
+| `POST` | `/api/v1/auth/verify-otp` | Public | Verify the OTP and return a bearer JWT |
+
+### Profile
+
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `PATCH` | `/api/v1/user-profile` | JWT | Update username, phone number, or email |
+
+Example:
+
+```bash
+curl --request PATCH 'http://localhost:8080/api/v1/user-profile' \
+  --header 'Authorization: Bearer <access-token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "username": "store-owner",
+    "phoneNumber": "9812345678",
+    "email": "owner@example.com"
+  }'
+```
+
+### Products
+
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/products` | JWT | Add a product for the authenticated user |
+| `GET` | `/api/v1/products/{productId}` | JWT | Retrieve a product |
+| `PUT` | `/api/v1/products/{productId}` | JWT | Update a product owned by the authenticated user |
+| `DELETE` | `/api/v1/products/{productId}` | JWT | Delete a product owned by the authenticated user |
+| `GET` | `/api/v1/products` | JWT | List products owned by the authenticated user |
+
+Create a product:
+
+```json
+{
+  "productName": "Wireless Keyboard",
+  "description": "Compact Bluetooth keyboard",
+  "categories": ["ELECTRONICS"],
+  "price": 49.99,
+  "currency": "USD",
+  "stockQuantity": 25
+}
+```
+
+Product names must contain 5-100 characters. Categories may contain `ELECTRONICS`, `CLOTHING`, `HOME`, or `BOOKS`. Currency must be exactly three characters, price must be positive, and stock quantity cannot be negative.
+
+### Cart
+
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/cart/items` | JWT | Add or merge one or more product quantities |
+| `GET` | `/api/v1/cart` | JWT | Retrieve the current cart |
+| `GET` | `/api/v1/cart/items/{itemId}` | JWT | Retrieve one cart item |
+| `DELETE` | `/api/v1/cart/items/{cartItemId}` | JWT | Remove a cart item |
+
+Add cart items:
+
+```json
+[
+  {
+    "productId": 10,
+    "quantity": 2
+  },
+  {
+    "productId": 11,
+    "quantity": 1
+  }
+]
+```
+
+Duplicate product entries in the same request are combined. The response includes accepted items, calculated subtotals, total quantity and price, currencies, and a `CartIssue` entry for missing products or insufficient stock.
+
+### Customer Orders
+
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/user/order` | JWT | List the authenticated customer's orders |
+| `POST` | `/api/v1/user/order` | JWT | Create an order from all valid cart items |
+| `GET` | `/api/v1/user/order/{orderId}` | JWT | Retrieve one of the customer's orders |
+
+Creating an order snapshots the cart item product name, unit price, currency, quantity, and vendor. It returns an order containing item line totals and clears the cart after the order is saved.
+
+### Vendor Order Items
+
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/vendor/order-items` | JWT | Paginate order items assigned to the authenticated vendor |
+| `PATCH` | `/api/v1/vendor/order-items/{id}/status?status=<STATUS>` | JWT | Update an owned order item's status |
+
+Valid status values are `PENDING`, `CONFIRMED`, `SHIPPED`, `DELIVERED`, and `CANCELLED`.
+
+Spring Data pagination parameters are supported, for example:
+
+```text
+GET /api/v1/vendor/order-items?page=0&size=20&sort=createdAt,desc
+```
+
+Delivered and cancelled items cannot be changed again.
+
+## Data Model
+
+- `User`: phone number, optional username/email, role list, and enabled state
+- `LoginCode`: six-digit code and expiry associated with a user
+- `Product`: vendor owner, name, description, categories, price, currency, and stock
+- `Cart` / `CartItem`: one cart per user and one quantity record per product
+- `Order` / `OrderItem`: customer order and vendor-specific order-item snapshots
+- `BaseEntity`: identity, JPA auditing timestamps, and optimistic locking version
+
+## Tests
 
 Run the test suite:
 
@@ -160,25 +303,15 @@ Run the test suite:
 ./mvnw test
 ```
 
-## Build
+The current test suite verifies that the Spring application context loads successfully.
 
-Build and package the application:
+## Production Checklist
 
-```bash
-./mvnw clean package
-```
-
-The generated JAR is written to `target/ecommerce-backend-0.0.1-SNAPSHOT.jar`.
-
-Run the packaged application:
-
-```bash
-java -jar target/ecommerce-backend-0.0.1-SNAPSHOT.jar
-```
-
-## Development Notes
-
-- JPA auditing and Hibernate schema updates are enabled for the configured datasource.
-- OTPs are currently returned in the login response for development/testing. A production deployment should integrate an SMS provider and avoid exposing OTP values.
-- The JWT signing key is currently defined in application code. Move it to a secure environment variable or secrets manager before deploying.
-- Use HTTPS and strong, rotated database and signing credentials in production.
+- Use HTTPS and a trusted reverse proxy
+- Replace OTP responses with SMS/email delivery
+- Store the JWT secret and database credentials in a secrets manager
+- Set a strong, environment-specific JWT signing key
+- Configure CORS for the expected frontend origins
+- Use managed migrations instead of relying on Hibernate schema updates
+- Restrict SQL logging and add centralized structured logging
+- Add integration tests for authentication, stock validation, ownership, and order flows
